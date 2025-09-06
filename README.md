@@ -1,15 +1,13 @@
-# Rufusk Chatbot (React + Tailwind + OpenAI)
+# FinBot (React + Tailwind + OpenAI via Netlify Functions)
 
-Beginner‑friendly chatbot built with React (Vite) and Tailwind CSS. It calls the OpenAI API **directly from the browser** using a `.env` value (Vite style). This is meant for local demos and assignments only.
-
-> IMPORTANT: Calling OpenAI from the frontend exposes your API key to anyone who can view the network requests or source. This repo intentionally does not ignore `.env` so reviewers can run the project with your key. Never deploy this publicly with a real key.
+Beginner‑friendly chatbot built with React (Vite) and Tailwind CSS. It calls the OpenAI API securely through a Netlify Function so your API key stays on the server.
 
 ## Features
 
 - Simple chat UI with conversation history
-- Loading indicator while the AI is thinking
-- Direct `fetch` call to OpenAI Chat Completions API
-- Very small, easy‑to‑read codebase
+- Minimalist dark theme (Netflix‑style accents)
+- Loading indicator and inline status ("Awesomeness is loading ...")
+- Secure serverless call to OpenAI (no API key in the browser)
 
 ## Project structure
 
@@ -19,76 +17,98 @@ rufusk/
 │  ├─ components/
 │  │  ├─ ChatMessage.jsx
 │  │  └─ Spinner.jsx
-│  ├─ lib/openai.js
+│  ├─ lib/openai.js        # calls the Netlify Function endpoint
 │  ├─ App.jsx
 │  ├─ index.css
 │  └─ main.jsx
+├─ netlify/
+│  └─ functions/
+│     └─ ask-openai.js     # serverless function that calls OpenAI
+├─ netlify.toml             # Netlify build + redirects + functions config
 ├─ index.html
-├─ package.json
-├─ postcss.config.js
-├─ tailwind.config.js
-├─ vite.config.js
-├─ .gitignore     (intentionally does NOT ignore .env)
-├─ .env           (put your key here; will be committed if you push)
+├─ package.json             # dev script uses Netlify CLI
+├─ .gitignore               # ignores .env
+├─ .env                     # local env (not tracked)
 └─ .env.example
 ```
 
 ## Prerequisites
 
-- Node.js 18+ and npm
+- Node.js 18+
+- A Netlify account (for deploy)
 - An OpenAI API key
 
-## 1) Local setup
+## 1) Install dependencies
 
 ```bash
 # In the rufusk folder
 npm install
 ```
 
-## 2) Add your API key
+## 2) Add your API key (local)
 
-This project uses Vite env variables that must start with `VITE_`.
+Create `.env` from the example and add your key:
 
-- Open `.env` and paste your key:
-
+```bash
+cp .env.example .env
+# then edit .env and set
+OPENAI_API_KEY=sk-proj-...your_key...
+# (The function also falls back to VITE_OPENAI_API_KEY for local dev.)
 ```
-VITE_OPENAI_API_KEY=sk-...your_key...
-```
 
-- For this demo, `.env` is NOT gitignored. If you push this repo online, your key will be visible. If you want to keep your key private, add `.env` back to `.gitignore`.
+Note: `.env` is gitignored to protect your key.
 
-## 3) Run the app
+## 3) Run locally with Netlify CLI
 
 ```bash
 npm run dev
+# This runs: npx netlify-cli dev
+# App at http://localhost:8888 (Vite + Functions proxied automatically)
 ```
 
-Then open the printed local URL (usually http://localhost:5173).
+## 4) Deploy to Netlify
 
-Type a question and press Enter to send. Shift+Enter adds a new line.
+Option A: Netlify CLI
 
-## How it works (short explanation)
+```bash
+# Login and link once
+npx netlify-cli login
+npx netlify-cli init
 
-- `src/lib/openai.js` has a simple `askOpenAI(messages)` function.
-- It sends a POST request to `https://api.openai.com/v1/chat/completions` with your key from `import.meta.env.VITE_OPENAI_API_KEY`.
-- `src/App.jsx` keeps the message list in React state, displays bubbles, and calls `askOpenAI` when you press Send.
-- UI is styled using Tailwind classes from `src/index.css`.
+# Set server env vars on Netlify
+npx netlify-cli env:set OPENAI_API_KEY "sk-proj-...your_key..."
+# Optional if you need them:
+# npx netlify-cli env:set OPENAI_ORG "org_123"
+# npx netlify-cli env:set OPENAI_PROJECT "proj_123"
+
+# Deploy
+npm run netlify:deploy:prod
+```
+
+Option B: Netlify UI (Git connect)
+
+- New site from Git → choose your repo
+- Build command: `npm run build`
+- Publish directory: `dist`
+- Functions directory: `netlify/functions`
+- Environment variables: add `OPENAI_API_KEY` (and optional `OPENAI_ORG`, `OPENAI_PROJECT`)
+- Deploy
+
+## How it works (short)
+
+- `src/lib/openai.js` posts to `/.netlify/functions/ask-openai` with your messages.
+- `netlify/functions/ask-openai.js` reads `OPENAI_API_KEY` on the server and calls `https://api.openai.com/v1/chat/completions`.
+- The function returns `{ role, content }` to the browser.
 
 ## Changing the model
 
-In `src/lib/openai.js` we default to `gpt-4o-mini`. You can change it to another chat model you have access to.
-
-## Security warning (please read)
-
-- Frontend-only apps cannot truly keep secrets. Your API key will be visible in DevTools and network requests.
-- Anyone who runs or inspects this app can use your key while it is present in `.env`.
-- If you need a secure real-world app, put the API call on a server (Node/Express server, Vercel Serverless Function, etc.) and call that from the frontend instead.
+In `src/lib/openai.js` we default to `gpt-4o-mini`. You can pass a different `model` when calling `askOpenAI` or change the default.
 
 ## Troubleshooting
 
-- Error: `Missing VITE_OPENAI_API_KEY` → Add your key to `.env` and restart `npm run dev`.
-- 401 Unauthorized → Your key is invalid or has no access to the chosen model.
-- Network/CORS error → Make sure you are connected to the internet and the key is present.
+- 401 Unauthorized → Check `OPENAI_API_KEY` value in Netlify (Site settings → Environment variables) or your local `.env`.
+- Network error calling the function → Use `npm run dev` (Netlify dev) locally so the function is available.
+- Build succeeds but function 404 on production → Make sure `netlify.toml` and `netlify/functions/` are in the repo and `OPENAI_API_KEY` is set in the site settings.
 
 ## License
 

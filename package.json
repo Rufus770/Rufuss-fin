@@ -4,9 +4,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "npx netlify-cli dev",
+    "vite": "vite",
     "build": "vite build",
-    "preview": "vite preview --port 5173"
+    "preview": "vite preview --port 5173",
+    "netlify:deploy": "npx netlify-cli deploy --build",
+    "netlify:deploy:prod": "npx netlify-cli deploy --build --prod"
   },
   "dependencies": {
     "react": "^18.2.0",
