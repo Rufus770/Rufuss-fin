@@ -1,0 +1,13 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Simple scrollbar for long chats */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: theme('colors.neutral.700') transparent;
+}
+
+pre, code {
+  white-space: pre-wrap;
+}

@@ -1,0 +1,9 @@
+# Node
+node_modules/
+dist/
+.vite/
+.DS_Store
+
+# IMPORTANT: For this demo we intentionally do NOT ignore .env so reviewers can run with your key.
+# In real projects you should ALWAYS add .env to .gitignore to keep secrets safe.
+.env
