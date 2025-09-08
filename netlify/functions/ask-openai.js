@@ -2,7 +2,7 @@
 // Proxies chat requests to OpenAI securely using server-side env vars
 // Env vars to set in Netlify: OPENAI_API_KEY (required), OPENAI_ORG (optional), OPENAI_PROJECT (optional)
 
-exports.handler = async (event) => {
+export const handler = async (event) => {
   if (event.httpMethod !== 'POST') {
     return {
       statusCode: 405,
